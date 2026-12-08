@@ -1,7 +1,7 @@
 name: Verificación de Entrega 3 con SQL Server
 on:
   push:
-    branches: [codex/verificacion-sql-entrega-3]
+    branches: [xTavoM/verificacion-sql-entrega-3]
 
 permissions:
   contents: read
