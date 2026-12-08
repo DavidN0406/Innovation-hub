@@ -43,7 +43,7 @@ jobs:
           printf '::add-mask::%s\n' "$MSSQL_SA_PASSWORD"
           docker run --detach --name innovation-sql --publish 127.0.0.1:1433:1433 \
             --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_SA_PASSWORD \
-            mcr.microsoft.com/mssql/server:2022-latest@sha256:f30bcdd9ede0bc9edcea5423ce88a9aa1d67dd9ff91d0fd69b137a902b27acbb
+            mcr.microsoft.com/mssql/server:2022-latest
           consultar() {
             docker exec -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" innovation-sql \
               /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b "$@"
