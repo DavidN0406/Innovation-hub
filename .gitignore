@@ -26,3 +26,8 @@ Thumbs.db
 # Archivos generados al compilar
 dist/
 dist-gustavo/
+
+# Artefactos de .NET
+[Bb]in/
+[Oo]bj/
+TestResults/
