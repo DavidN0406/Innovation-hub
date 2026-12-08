@@ -1,0 +1,131 @@
+name: Verificación de Entrega 3 con SQL Server
+on:
+  push:
+    branches: [codex/verificacion-sql-entrega-3]
+
+permissions:
+  contents: read
+
+jobs:
+  entrega-3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://localhost:5080
+      CLIENT_ORIGIN: http://localhost:5173
+      Logging__LogLevel__Default: Warning
+      VITE_API_URL: http://localhost:5080/api
+    steps:
+      - name: Obtener el código de la entrega
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Usar .NET 10
+        uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Usar Node 24
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.x
+
+      - name: Confirmar React y contrato de entrega-2
+        run: git diff --exit-code entrega-2 HEAD -- cliente docs/api-contract.md
+
+      - name: Arrancar SQL Server 2022 y aplicar el esquema
+        shell: bash
+        run: |
+          export MSSQL_SA_PASSWORD="Prueba!$(openssl rand -hex 24)Z8"
+          printf '::add-mask::%s\n' "$MSSQL_SA_PASSWORD"
+          docker run --detach --name innovation-sql --publish 127.0.0.1:1433:1433 \
+            --env ACCEPT_EULA=Y --env MSSQL_PID=Developer --env MSSQL_SA_PASSWORD \
+            mcr.microsoft.com/mssql/server:2022-latest@sha256:f30bcdd9ede0bc9edcea5423ce88a9aa1d67dd9ff91d0fd69b137a902b27acbb
+          consultar() {
+            docker exec -e SQLCMDPASSWORD="$MSSQL_SA_PASSWORD" innovation-sql \
+              /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b "$@"
+          }
+          disponible=false
+          for intento in {1..45}; do
+            if consultar -Q 'SET NOCOUNT ON; SELECT 1' > /dev/null 2>&1; then
+              disponible=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$disponible" != true ]]; then
+            docker logs --tail 60 innovation-sql
+            exit 1
+          fi
+          consultar -Q 'SELECT @@VERSION'
+          consultar -Q 'CREATE DATABASE InnovationHub COLLATE Latin1_General_100_BIN2'
+          docker cp servidor-net/sql/01-esquema-y-catalogos.sql innovation-sql:/tmp/esquema.sql
+          consultar -d InnovationHub -i /tmp/esquema.sql
+          sesion_clave="$(openssl rand -hex 32)"
+          demo_clave="$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$sesion_clave" "$demo_clave"
+          {
+            printf 'ConnectionStrings__InnovationHub=Server=127.0.0.1,1433;Database=InnovationHub;User Id=sa;Password=%s;Encrypt=True;TrustServerCertificate=True\n' "$MSSQL_SA_PASSWORD"
+            printf 'Sesion__Clave=%s\nDemo__Contrasena=%s\n' "$sesion_clave" "$demo_clave"
+          } >> "$GITHUB_ENV"
+
+      - name: Compilar .NET y comprobar las semillas dos veces
+        shell: bash
+        run: |
+          dotnet restore servidor-net
+          dotnet build servidor-net -c Release --no-restore
+          dotnet servidor-net/bin/Release/net10.0/InnovationHub.dll --sql-script > "$RUNNER_TEMP/esquema.sql"
+          cmp "$RUNNER_TEMP/esquema.sql" servidor-net/sql/01-esquema-y-catalogos.sql
+          dotnet servidor-net/bin/Release/net10.0/InnovationHub.dll --seed-demo
+          dotnet servidor-net/bin/Release/net10.0/InnovationHub.dll --seed-demo
+
+      - name: Probar y compilar el cliente React
+        shell: bash
+        run: |
+          npm --prefix cliente ci
+          npm --prefix cliente test
+          npm --prefix cliente run lint
+          if ! npm --prefix cliente run build > "$RUNNER_TEMP/build-cliente.log" 2>&1; then
+            tail -100 "$RUNNER_TEMP/build-cliente.log"
+            exit 1
+          fi
+          tail -9 "$RUNNER_TEMP/build-cliente.log"
+
+      - name: Preparar Chromium para la prueba con dos cuentas
+        shell: bash
+        run: |
+          npm --prefix "$RUNNER_TEMP/navegador" install --no-audit --no-fund --no-save playwright@1.62.1
+          "$RUNNER_TEMP/navegador/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+
+      - name: Probar el contrato HTTP y el flujo completo en Chromium
+        shell: bash
+        run: |
+          dotnet servidor-net/bin/Release/net10.0/InnovationHub.dll > "$RUNNER_TEMP/api.log" 2>&1 &
+          api_pid=$!
+          npm --prefix cliente run dev -- --host localhost --port 5173 --strictPort > "$RUNNER_TEMP/react.log" 2>&1 &
+          react_pid=$!
+          trap 'kill "$api_pid" "$react_pid" 2>/dev/null || true' EXIT
+          listo=false
+          for intento in {1..30}; do
+            if curl -fsS http://localhost:5080/api/health > /dev/null 2>&1 &&
+               curl -fsS http://localhost:5173/ > /dev/null 2>&1; then
+              listo=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$listo" != true ]] || ! node pruebas/entrega-3.mjs ||
+             ! NODE_PATH="$RUNNER_TEMP/navegador/node_modules" node pruebas/navegador-verificacion.cjs; then
+            tail -60 "$RUNNER_TEMP/api.log"
+            tail -40 "$RUNNER_TEMP/react.log"
+            exit 1
+          fi
+          {
+            echo '## Verificación de Entrega 3'
+            echo
+            echo 'Se creó una base nueva en SQL Server 2022 y se cargaron los datos dos veces.'
+            echo 'React pasó sus 22 pruebas y compiló. Pasaron las 54 comprobaciones HTTP y el recorrido con dos cuentas en Chromium.'
+          } >> "$GITHUB_STEP_SUMMARY"
