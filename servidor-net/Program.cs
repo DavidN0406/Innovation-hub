@@ -13,7 +13,27 @@ if (args is ["--sql-script"])
     var opciones = new DbContextOptionsBuilder<HubContext>()
         .UseSqlServer("Server=localhost;Database=InnovationHub;Integrated Security=true").Options;
     await using var db = new HubContext(opciones);
+    // SQL Server exige estas opciones de sesión para el índice filtrado de solicitudes pendientes.
+    Console.WriteLine("""
+        SET ANSI_NULLS ON;
+        SET ANSI_PADDING ON;
+        SET ANSI_WARNINGS ON;
+        SET ARITHABORT ON;
+        SET CONCAT_NULL_YIELDS_NULL ON;
+        SET QUOTED_IDENTIFIER ON;
+        SET NUMERIC_ROUNDABORT OFF;
+        SET XACT_ABORT ON;
+
+        BEGIN TRANSACTION;
+        GO
+
+        """);
     Console.WriteLine(db.Database.GenerateCreateScript().TrimEnd());
+    Console.WriteLine("""
+
+        COMMIT TRANSACTION;
+        GO
+        """);
     return;
 }
 
