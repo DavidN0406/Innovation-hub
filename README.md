@@ -16,6 +16,71 @@ Proyecto del curso SOFT-12 Programación web avanzada, Universidad CENFOTEC.
 
 Innovation Hub es una aplicación web donde la comunidad universitaria publica ideas, necesidades y retos, declara las competencias que cada iniciativa requiere y forma equipos interdisciplinarios.
 
+## Entrega 3 · ASP.NET Core y SQL Server
+
+Se migraron registro, inicio y cierre de sesión, **iniciativas** (categoría A) y **solicitudes de participación** (categoría B). El servidor aplica autorización completa por propiedad y visibilidad. También incluye la consulta de catálogos, usuarios y equipos que usan estas pantallas, y el retiro de integrantes con registro del historial. La edición de perfiles y los proyectos siguen disponibles en el servidor Express del Avance 2.
+
+El código de `cliente/` y el contrato HTTP/JSON son los de `entrega-2`. La consigna llama token a la credencial de sesión. Esta implementación la entrega en la cookie firmada `innovation.sid`, con ocho horas de duración, como espera React al usar `credentials: 'include'`. SQL Server guarda la huella de la sesión para comprobarla en cada solicitud y revocarla al cerrar sesión. React sigue consultando GitHub directamente cuando se usa el flujo de proyectos del Avance 2.
+
+### Preparar SQL Server y User Secrets
+
+Use el SDK de .NET 10, Node.js 24 LTS y una instancia de SQL Server 2022 o compatible. El siguiente ejemplo usa `sqlcmd` con autenticación integrada. Sustituya `localhost` por su instancia y use las opciones de autenticación **de su entorno**. En macOS puede conectarse a una instancia de SQL Server en otro equipo. Ejecutar desde la raíz del repositorio sobre una base nueva.
+
+```powershell
+sqlcmd -S localhost -E -b -Q "CREATE DATABASE InnovationHub COLLATE Latin1_General_100_BIN2"
+sqlcmd -S localhost -E -b -d InnovationHub -i servidor-net/sql/01-esquema-y-catalogos.sql
+```
+
+También se puede ejecutar el script en un editor conectado a SQL Server que reconozca `GO`. El script crea tablas, claves e índices y carga los mismos catálogos que usa Express. La intercalación binaria preserva la comparación exacta de los IDs de catálogos. La búsqueda textual convierte a mayúsculas dentro de la base.
+
+En el proyecto, guarde la cadena de conexión y una clave de sesión aleatoria de al menos 32 bytes. Reemplace los valores entre comillas. En macOS o Linux se puede generar la clave con `openssl rand -hex 32`. Para el ejemplo de conexión integrada, ajuste el servidor y el certificado según su instalación.
+
+```powershell
+cd servidor-net
+dotnet user-secrets set "ConnectionStrings:InnovationHub" "Server=localhost;Database=InnovationHub;Integrated Security=True;Encrypt=True"
+dotnet user-secrets set "Sesion:Clave" "REEMPLAZAR_POR_UNA_CLAVE_ALEATORIA"
+```
+
+### Ejecutar y cargar datos de demostración
+
+En PowerShell, desde `servidor-net/`:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+$env:CLIENT_ORIGIN = "http://localhost:5173"
+dotnet run --urls http://localhost:5080
+```
+
+En Bash o zsh se pueden pasar las variables delante del comando: `ASPNETCORE_ENVIRONMENT=Development CLIENT_ORIGIN=http://localhost:5173 dotnet run --urls http://localhost:5080`.
+
+Para cargar una iniciativa pública y una solicitud pendiente, configure una contraseña local y ejecute `--seed-demo` en `Development` antes de iniciar la API. Las cuentas son `alicia.demo@example.test` (propietaria) y `marco.demo@example.test` (solicitante). Ambas usan el valor que configure aquí. Volver a ejecutar la carga conserva las cuentas existentes y la contraseña que ya tienen.
+
+```powershell
+dotnet user-secrets set "Demo:Contrasena" "REEMPLAZAR_POR_UNA_CONTRASEÑA_LOCAL"
+dotnet run -- --seed-demo
+```
+
+En otra terminal, cree `cliente/.env.local` con `VITE_API_URL=http://localhost:5080/api`. En la raíz:
+
+```powershell
+cd cliente
+npm ci
+npm run dev -- --port 5173 --strictPort
+```
+
+Abra `http://localhost:5173`. Use `localhost` también en la dirección de la API para que el navegador envíe la cookie. Para repetir la demostración con el cliente exactamente como se etiquetó en Avance 2, puede abrir esa versión aparte con `git worktree add --detach ../innovation-hub-entrega-2 entrega-2` y usar la misma variable de entorno allí.
+
+### Pruebas y presentación
+
+La compilación .NET terminó sin errores ni advertencias. Se comprobó que EF Core genera el esquema de SQL Server versionado y traduce los filtros y la paginación de ambos recursos a T-SQL. Pasaron las 22 pruebas de React, 54 comprobaciones HTTP y el recorrido de Chromium con dos cuentas. Para el recorrido y las pruebas HTTP se usó una copia de prueba con SQLite temporal. La ejecución del script y del recorrido completo sobre una instancia de SQL Server queda pendiente.
+
+Desde la raíz ejecute `node pruebas/entrega-3.mjs` con la API activa en una base de pruebas. El script crea tres cuentas con correos únicos y comprueba sesión, filtros, formatos, permisos, creación, edición, decisiones y archivo. Si usa otro puerto, configure `API_URL` con el prefijo `/api`. Para presentar el flujo completo, registre dos cuentas, cree una iniciativa, edítela, solicite participar con la segunda cuenta, modifique la solicitud y acéptela con la propietaria. Verifique la incorporación en Equipo y elimine la iniciativa desde el detalle para demostrar el archivo con historial.
+
+- [Respuestas con extractos del proyecto](docs/respuestas.md)
+- [Modelo de datos y decisiones de implementación](docs/modelo-datos.md)
+- [Contrato del Avance 2](docs/api-contract.md)
+- [Servidor Express conservado para ejecutar el Avance 2](servidor-js/README.md)
+
 ## Estado del Avance 2
 
 El cliente React se conecta a la API Express y MongoDB. Incluye registro, sesión recuperable al recargar, cierre de sesión real, perfiles, búsqueda de usuarios, iniciativas, solicitudes, equipos, conversión, proyectos y consulta pública de GitHub. Las operaciones de la aplicación principal usan la sesión del servidor.
@@ -24,11 +89,11 @@ La [guía de integración y prueba](docs/integracion-cliente.md) contiene los pa
 
 ### Ejecución
 
-Use Node compatible (cliente: mínimo 22.22.0; preparación comprobada con 24.22.1). Prepare MongoDB como replica set siguiendo [servidor/README.md](servidor/README.md), configure su `.env` y cargue catálogos sobre una base nueva de demostración. Mantenga dos terminales abiertas:
+Use Node compatible (cliente: mínimo 22.22.0; preparación comprobada con 24.22.1). Prepare MongoDB como replica set siguiendo [servidor-js/README.md](servidor-js/README.md), configure su `.env` y cargue catálogos sobre una base nueva de demostración. Mantenga dos terminales abiertas:
 
 ```powershell
 # Terminal 1, desde la raíz:
-cd servidor
+cd servidor-js
 npm ci
 npm run dev
 ```
@@ -54,12 +119,12 @@ El servidor debe permitir `CLIENT_ORIGIN=http://localhost:5173`. Abra `http://lo
 
 Desde `cliente/`: `npm test`, `npm run lint`, `npm run build` y `npm run build:gustavo`. Esta integración pasó 22 pruebas del cliente y ambas compilaciones. Las pruebas nuevas comprueban peticiones y respuestas controladas; no sustituyen la verificación del servidor. Se mantienen los avisos existentes de Sass/Bootstrap.
 
-Desde `servidor/`: `npm run lint` y `npm test`. Su suite usa MongoDB temporal. En el entorno de preparación de D7 no pudo arrancar ese proceso por un permiso del entorno; los resultados anteriores de Jorge constan en su informe histórico. Antes de etiquetar `entrega-2`, repetir el recorrido de la guía con servidor y base de datos reales.
+Desde `servidor-js/`: `npm run lint` y `npm test`. Su suite usa MongoDB temporal. En el entorno de preparación de D7 no pudo arrancar ese proceso por un permiso del entorno; los resultados anteriores de Jorge constan en su informe histórico. Antes de etiquetar `entrega-2`, repetir el recorrido de la guía con servidor y base de datos reales.
 
 ### Documentación y demostración aislada
 
 - [Contrato HTTP/JSON](docs/api-contract.md) y [modelo de datos](docs/modelo-datos.md).
-- [Arranque de MongoDB, API y semillas](servidor/README.md).
+- [Arranque de MongoDB, API y semillas](servidor-js/README.md).
 - [Guía actual de integración y recorrido](docs/integracion-cliente.md).
 - [Guía del servidor](docs/guia-servidor-j.md) e [informe histórico de Jorge](docs/revision-servidor-j.md).
 - Colecciones de Postman: [participación](pruebas/participacion.postman_collection.json) y [servidor](pruebas/servidor.postman_collection.json).

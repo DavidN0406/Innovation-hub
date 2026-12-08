@@ -10,7 +10,7 @@ Base de preparación: `9fa19f6`, con los diez commits de Jorge y los nueve de Gu
 
 ## Preparar el servidor por primera vez
 
-Use Node 24 LTS o una versión compatible con las dependencias (mínimo 22.22.0 para el cliente). MongoDB debe estar en modo replica set. Si todavía no lo tiene, siga «Preparar MongoDB» en [servidor/README.md](../servidor/README.md); esa sección ofrece Docker y MongoDB Community. MongoDB Compass por sí solo no inicia el servidor de base de datos.
+Use Node 24 LTS o una versión compatible con las dependencias (mínimo 22.22.0 para el cliente). MongoDB debe estar en modo replica set. Si todavía no lo tiene, siga «Preparar MongoDB» en [servidor-js/README.md](../servidor-js/README.md); esa sección ofrece Docker y MongoDB Community. MongoDB Compass por sí solo no inicia el servidor de base de datos.
 
 En una terminal PowerShell, desde la raíz:
 
@@ -103,7 +103,7 @@ npm run build:gustavo
 
 Resultado al preparar este paquete: 22 pruebas aprobadas, análisis estático sin advertencias y ambas compilaciones correctas. Se comprobó además el renderizado de la tarjeta restringida y los campos del registro. Las nuevas pruebas ejecutan los servicios del cliente con respuestas HTTP controladas; no acreditan persistencia MongoDB ni sustituyen el recorrido visual. Continúan los avisos de deprecación de Sass/Bootstrap ya existentes.
 
-Desde `servidor/`: `npm run lint` y `npm test`. Las pruebas del servidor arrancan MongoDB temporal y no usan la base `.env`. En el entorno de preparación el arranque de ese proceso quedó bloqueado por `Operation not permitted`; no se afirma que esas pruebas hayan pasado aquí. El informe histórico de Jorge registra sus resultados por separado.
+Desde `servidor-js/`: `npm run lint` y `npm test`. Las pruebas del servidor arrancan MongoDB temporal y no usan la base `.env`. En el entorno de preparación el arranque de ese proceso quedó bloqueado por `Operation not permitted`; no se afirma que esas pruebas hayan pasado aquí. El informe histórico de Jorge registra sus resultados por separado.
 
 ## Confirmar el único commit
 

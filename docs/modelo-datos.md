@@ -1,6 +1,23 @@
 # Modelo de datos del Innovation Hub en SQL Server
 
-Este documento pasa el modelo de MongoDB del Avance 2 a tablas de SQL Server. Es solo diseño, no se programa ni se ejecuta nada. En la entrega final estas tablas se convierten en código con Entity Framework Core. El modelo de MongoDB del Avance 2 se puede consultar en el historial de git, en la etiqueta `entrega-2`, y el contrato del API está en [api-contract.md](api-contract.md).
+## Modelo implementado en Entrega 3
+
+El esquema ejecutable se encuentra en [01-esquema-y-catalogos.sql](../servidor-net/sql/01-esquema-y-catalogos.sql). La migración tiene el alcance de registro, sesión, iniciativas y solicitudes. El apéndice conserva el diseño de Tarea 3 para todo el sistema.
+
+| Datos | Tablas y relaciones |
+| --- | --- |
+| Cuentas y sesión | `Usuarios` conserva el correo único y el hash de contraseña. `Sesiones.UsuarioId` referencia la cuenta activa y cada sesión tiene su fecha de expiración. |
+| Catálogos | `Categorias` y `Competencias` usan el nombre controlado como PK y se cargan con el script. React envía esos mismos valores en sus formularios. |
+| Iniciativas | `Iniciativas` referencia una categoría y un propietario. `IniciativaCompetencias` usa la PK compuesta de iniciativa y competencia, con orden para conservar el arreglo. `EtiquetasIniciativa` guarda las etiquetas de cada iniciativa y su orden. |
+| Solicitudes | `Solicitudes` tiene FKs hacia la iniciativa y el solicitante. Un índice único filtrado permite una sola solicitud pendiente por par y conserva decisiones anteriores. `SolicitudCompetencias` relaciona las competencias ofrecidas. |
+| Equipo e historial | `MiembrosEquipo` relaciona iniciativas y usuarios con PK compuesta. `RetirosEquipo` conserva los retiros. La aceptación agrega un miembro y cambia el estado de la solicitud en la misma transacción. |
+| Perfiles consultados | `UsuarioCompetencias` representa la relación muchos a muchos. Los intereses se guardan como colección de cadenas en la columna JSON de EF, porque son textos propios del perfil sin catálogo compartido. |
+
+Las cuentas, iniciativas y solicitudes usan IDs opacos de texto generados por el servidor. El esquema hace cumplir claves y restricciones de estados. El servicio comprueba cupos y permisos. `Version` es un token de concurrencia en iniciativas y solicitudes y permite detectar una modificación concurrente al guardar. La edición de datos históricos de proyectos de MongoDB queda en el servidor anterior.
+
+## Apéndice · diseño general de Tarea 3
+
+La propuesta original planteaba el paso del modelo completo de MongoDB del Avance 2 a tablas de SQL Server. El modelo de MongoDB del Avance 2 se puede consultar en el historial de git, en la etiqueta `entrega-2`, y el contrato del API está en [api-contract.md](api-contract.md).
 
 Decisiones generales:
 
@@ -391,7 +408,7 @@ Son seis pasos y hay que hacerlos en orden.
 
 ### Paso 1. Inventario
 
-Estas son las colecciones del Avance 2 con sus campos. Un arreglo embebido es una lista que vive dentro del documento y una referencia es un campo que guarda el identificador de un documento de otra colección. Los campos salen de `servidor/src/datos/modelos.js`.
+Estas son las colecciones del Avance 2 con sus campos. Un arreglo embebido es una lista que vive dentro del documento y una referencia es un campo que guarda el identificador de un documento de otra colección. Los campos salen de `servidor-js/src/datos/modelos.js`, ubicado en `servidor/` en la etiqueta `entrega-2`.
 
 | Colección | Campos | Arreglos embebidos | Referencias a otra colección |
 | --- | --- | --- | --- |
