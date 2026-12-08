@@ -72,7 +72,7 @@ Abra `http://localhost:5173`. Use `localhost` también en la dirección de la AP
 
 ### Pruebas y presentación
 
-La compilación .NET terminó sin errores ni advertencias. Se comprobó que EF Core genera el esquema de SQL Server versionado y traduce los filtros y la paginación de ambos recursos a T-SQL. Pasaron las 22 pruebas de React, 54 comprobaciones HTTP y el recorrido de Chromium con dos cuentas. Para el recorrido y las pruebas HTTP se usó una copia de prueba con SQLite temporal. La ejecución del script y del recorrido completo sobre una instancia de SQL Server queda pendiente.
+La compilación .NET terminó sin errores ni advertencias. En SQL Server 2022 Developer se creó una base nueva con el script versionado y se ejecutó dos veces la carga de datos de demostración. Pasaron las 22 pruebas de React, 54 comprobaciones HTTP y el recorrido de Chromium con dos cuentas. La demostración comprobó registro, inicio de sesión, edición de iniciativa y solicitud, aceptación con alta en el equipo, archivo con historial y cierre de sesión. [Ejecución reproducible en GitHub Actions](https://github.com/DavidN0406/Innovation-hub/actions/runs/48152885176).
 
 Desde la raíz ejecute `node pruebas/entrega-3.mjs` con la API activa en una base de pruebas. El script crea tres cuentas con correos únicos y comprueba sesión, filtros, formatos, permisos, creación, edición, decisiones y archivo. Si usa otro puerto, configure `API_URL` con el prefijo `/api`. Para presentar el flujo completo, registre dos cuentas, cree una iniciativa, edítela, solicite participar con la segunda cuenta, modifique la solicitud y acéptela con la propietaria. Verifique la incorporación en Equipo y elimine la iniciativa desde el detalle para demostrar el archivo con historial.
 
