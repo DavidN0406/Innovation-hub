@@ -1,0 +1,82 @@
+### Pruebas de registro e inicio de sesion del servidor .NET
+### Uso: levantar el servidor (dotnet run --urls http://localhost:5080) y ejecutar cada
+### peticion en orden con la extension REST Client de VS Code (o el cliente HTTP de Rider).
+### La extension guarda la cookie innovation.sid entre peticiones.
+### Cambie @correo si ya lo registro antes.
+
+@api = http://localhost:5080/api
+@correo = david.prueba@example.test
+@clave = ClavePrueba2026
+
+### 1. Registro valido. Espera 201, perfil propio sin hash y cookie innovation.sid
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{
+  "nombre": "David",
+  "primerApellido": "Prueba",
+  "segundoApellido": "",
+  "correo": "{{correo}}",
+  "contrasena": "{{clave}}",
+  "confirmacionContrasena": "{{clave}}",
+  "tipoMiembro": "estudiante",
+  "carrera": "Ingenieria del Software",
+  "aceptaTerminos": true
+}
+
+### 2. Registro con el mismo correo. Espera 409
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{
+  "nombre": "David",
+  "primerApellido": "Prueba",
+  "correo": "{{correo}}",
+  "contrasena": "{{clave}}",
+  "confirmacionContrasena": "{{clave}}",
+  "tipoMiembro": "estudiante",
+  "carrera": "Ingenieria del Software",
+  "aceptaTerminos": true
+}
+
+### 3. Registro con datos invalidos (contrasena corta y confirmacion distinta). Espera 400 con fields
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{
+  "nombre": "David",
+  "primerApellido": "Prueba",
+  "correo": "otro.prueba@example.test",
+  "contrasena": "corta",
+  "confirmacionContrasena": "distinta",
+  "tipoMiembro": "estudiante",
+  "carrera": "Ingenieria del Software",
+  "aceptaTerminos": true
+}
+
+### 4. Inicio de sesion correcto. Espera 200, perfil y cookie nueva
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "contrasena": "{{clave}}"
+}
+
+### 5. Inicio de sesion con contrasena incorrecta. Espera 401
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}",
+  "contrasena": "ClaveEquivocada1"
+}
+
+### 6. Ruta protegida con sesion. Espera 200 con el perfil propio
+GET {{api}}/auth/me
+
+### 7. Cerrar sesion. Espera 204
+POST {{api}}/auth/logout
+
+### 8. Ruta protegida despues de cerrar sesion. Espera 401
+GET {{api}}/auth/me

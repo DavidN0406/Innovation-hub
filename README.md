@@ -271,6 +271,15 @@ La tabla siguiente conserva el resumen histórico del repositorio. Para consulta
 | 64 | 2026-11-08 | ffc9d02 | Rename to Estructura del avance 2 |
 | 65 | 2026-11-08 | 84d65a5 | Integrar el cliente con la API real |
 | 66 | 2026-11-19 | 94f17df | Se agregó la investigacion efcore de tarea 3 |
+| 67 | 2026-11-22 | 07607f1 | Punto 2 de la tarea 3 agregado |
+| 68 | 2026-11-22 | d315db5 | Respeta integrantes del equipo al eliminar una iniciativa |
+| 69 | 2026-11-23 | c74dadc | Revisar diseno Tarea 3 contra contrato y completar migracion y consultas |
+| 70 | 2026-11-24 | 6b03c19 | Integrar la corrección de Jorge y cerrar el diseño de Tarea 3 |
+| 71 | 2026-12-08 | 804c458 | Conservar el servidor Express en servidor-js |
+| 72 | 2026-12-08 | 8ca41e6 | Migrar autenticación, iniciativas y solicitudes a ASP.NET Core |
+| 73 | 2026-12-08 | 9b32696 | Documentar la demostración y las respuestas de Entrega 3 |
+| 74 | 2026-12-08 | c511b91 | Preparar la sesión SQL para crear el índice de solicitudes pendientes |
+| 75 | 2026-12-08 | caaf967 | Registrar la verificación de Entrega 3 con SQL Server 2022 |
 
 <!-- FIN TABLA COMMITS -->
 
